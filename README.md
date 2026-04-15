@@ -25,6 +25,8 @@ cp .env.example .env
 USERNAME=your_email@example.com
 PASSWORD=your_password
 BASE_URL=https://www.hellofresh.fr   # optional, defaults to hellofresh.fr
+COUNTRY=FR                           # optional, defaults to FR
+LOCALE=fr-FR                         # optional, defaults to fr-FR
 ```
 
 > Authentication tokens are cached locally in `auth.json` and refreshed automatically.

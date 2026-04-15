@@ -5,8 +5,8 @@ import 'dotenv/config';
 
 const AUTH_FILE = 'auth.json';
 const BASE_URL = process.env.BASE_URL || "https://www.hellofresh.fr";
-const COUNTRY = "FR";
-const LOCALE = "fr-FR";
+const COUNTRY = process.env.COUNTRY || "FR";
+const LOCALE = process.env.LOCALE || "fr-FR";
 
 const cookieJar = new CookieJar();
 const client = gotScraping.extend({
