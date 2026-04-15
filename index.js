@@ -6,119 +6,119 @@ const program = new Command();
 
 program
   .name('hellofresh')
-  .description('Interface CLI pour gérer ses commandes HelloFresh')
+  .description('CLI interface to manage your HelloFresh orders')
   .version('1.0.0');
 
-// Commande 0 : Tester le login seul
+// Command 0: Test login only
 program
   .command('login')
-  .description('Générer, rafraîchir ou forcer le login API')
+  .description('Generate, refresh or force the API login')
   .action(async () => {
     try {
       await ensureAuthenticated();
-      console.log('✅ Authentification réussie et token sauvegardé/valide.');
+      console.log('✅ Authentication successful, token saved/valid.');
     } catch (err) {
-      console.error('❌ Erreur lors du login:', err.message);
+      console.error('❌ Login error:', err.message);
     }
   });
 
-// Commande 1 : Récupération des livraisons d'une semaine
+// Command 1: Get delivery status for a given week
 program
   .command('delivery')
-  .description('Savoir l\'état d\'une livraison pour une semaine donnée')
-  .option('-s, --subscription <id>', 'ID de la souscription (optionnel, mis en cache automatique)')
-  .option('-w, --week <week>', 'Semaine (ex: 2026-W17) - Optionnel: calcule la prochaine échéance par défaut')
+  .description('Check the status of a delivery for a given week')
+  .option('-s, --subscription <id>', 'Subscription ID (optional, auto-cached)')
+  .option('-w, --week <week>', 'Week (e.g. 2026-W17) - Optional: computes next actionable week by default')
   .action(async (options) => {
     try {
       let subId = options.subscription || await getDefaultSubscriptionId();
       let week = options.week || getNextActionableWeek();
 
-      if (!options.week) console.log(`ℹ️ Semaine non spécifiée. Calcul de la prochaine échéance : ${week}`);
+      if (!options.week) console.log(`ℹ️ No week specified. Using next actionable week: ${week}`);
 
       const data = await getDeliveryDate(subId, week);
       console.log(JSON.stringify(data, null, 2));
     } catch (err) {
-      console.error('❌ Erreur HTTP lors de la récupération:', err.message);
+      console.error('❌ HTTP error fetching delivery:', err.message);
       if (err.response) {
-         console.error('Détails API:', err.response.body);
+         console.error('API details:', err.response.body);
       }
     }
   });
 
-// Commande 2 : Récupérer ses souscriptions (et donc connaître son ID)
+// Command 2: Get subscriptions (to retrieve subscription ID)
 program
   .command('subscriptions')
-  .description('Lister mes souscriptions (pour récupérer un subscriptionId)')
+  .description('List subscriptions (to retrieve a subscriptionId)')
   .action(async () => {
     try {
       const data = await getSubscriptions();
       console.log(JSON.stringify(data, null, 2));
     } catch (err) {
-      console.error('❌ Erreur HTTP:', err.message);
+      console.error('❌ HTTP error:', err.message);
     }
   });
 
-// Commande 3 : Récupérer le menu de la semaine (Plats + Cadeaux)
+// Command 3: Get the weekly menu (meals + extras)
 program
   .command('menu')
-  .description('Afficher le menu choisi pour une semaine (plats et cadeaux)')
-  .option('-s, --subscription <id>', 'ID de la souscription (optionnel)')
-  .option('-w, --week <week>', 'Semaine (ex: 2026-W17) - Optionnel: calcule la prochaine échéance par défaut')
+  .description('Display the selected menu for a given week (meals and extras)')
+  .option('-s, --subscription <id>', 'Subscription ID (optional)')
+  .option('-w, --week <week>', 'Week (e.g. 2026-W17) - Optional: computes next actionable week by default')
   .action(async (options) => {
     try {
       let subId = options.subscription || await getDefaultSubscriptionId();
       let week = options.week || getNextActionableWeek();
 
-      if (!options.week) console.log(`ℹ️ Semaine non spécifiée. Calcul de la prochaine échéance : ${week}`);
+      if (!options.week) console.log(`ℹ️ No week specified. Using next actionable week: ${week}`);
 
-      console.log(`🔍 Récupération des détails pour la semaine ${week}...`);
-      
-      // 1. On récupère les infos de livraison pour avoir le SKU et l'option de livraison
+      console.log(`🔍 Fetching details for week ${week}...`);
+
+      // 1. Fetch delivery info to get SKU and delivery option
       const delivery = await getDeliveryDate(subId, week);
       const deliveryOption = delivery.deliveryOption?.handle;
       const productSku = delivery.product?.handle;
       const servings = delivery.product?.specs?.size || 2;
 
-      // 2. On récupère les infos client pour le code postal (souvent requis par l'API menu)
+      // 2. Fetch customer info for postcode (often required by the menu API)
       const customerInfo = await getCustomerInfo();
       const postcode = customerInfo.address?.postcode;
       const planId = customerInfo.plan?.id;
 
-      // 3. On appelle l'API menu "my-deliveries"
+      // 3. Call the "my-deliveries" menu API
       const menuData = await getMenu(week, subId, deliveryOption, planId, productSku, postcode);
 
-      console.log(`\n🍱 MENU DE LA SEMAINE ${week} 🍱`);
+      console.log(`\n🍱 WEEKLY MENU FOR ${week} 🍱`);
       console.log(`-----------------------------------`);
 
       const tableData = [];
 
-      // Extraire les plats sélectionnés
+      // Extract selected meals
       if (menuData.meals) {
         menuData.meals.forEach(m => {
           if (m.selection && m.selection.quantity > 0) {
             tableData.push({
-              Type: '🍽️ PLAT',
-              Nom: m.recipe?.name || 'Inconnu',
-              Quantité: m.selection.quantity,
+              Type: '🍽️ MEAL',
+              Name: m.recipe?.name || 'Unknown',
+              Quantity: m.selection.quantity,
               Note: m.recipe?.headline || ''
             });
           }
         });
       }
 
-      // Extraire les add-ons (cadeaux, etc.)
+      // Extract add-ons (extras, freebies, etc.)
       if (menuData.addOns && menuData.addOns.groups) {
         menuData.addOns.groups.forEach(g => {
           if (g.addOns) {
             g.addOns.forEach(a => {
-              // On cherche soit une quantité sélectionnée, soit un flag freebie
+              // Look for either a selected quantity or a freebie flag
               const qty = (a.selection?.oneOffQuantity || 0) + (a.selection?.preselectedQuantity || 0);
               if (qty > 0) {
                 tableData.push({
-                  Type: '🎁 CADEAU/ADDON',
-                  Nom: a.recipe?.name || a.product?.name || a.name,
-                  Quantité: qty,
-                  Note: a.recipe?.headline || 'Article ajouté'
+                  Type: '🎁 EXTRA/ADDON',
+                  Name: a.recipe?.name || a.product?.name || a.name,
+                  Quantity: qty,
+                  Note: a.recipe?.headline || 'Item added'
                 });
               }
             });
@@ -129,21 +129,21 @@ program
       if (tableData.length > 0) {
         console.table(tableData);
       } else {
-        console.log("⚠️ Aucun plat ou cadeau trouvé pour cette semaine.");
+        console.log("⚠️ No meals or extras found for this week.");
       }
 
     } catch (err) {
-      console.error('❌ Erreur lors de la récupération du menu:', err.message);
+      console.error('❌ Error fetching menu:', err.message);
       if (err.response) {
-        console.error('Détails API:', err.response.body);
+        console.error('API details:', err.response.body);
       }
     }
   });
 
-// Point d'entrée parsing direct des arguments
+// Entry point: parse CLI arguments
 program.parse(process.argv);
 
-// Si aucune commande n'est passée, afficher l'aide
+// If no command is provided, show help
 if (!process.argv.slice(2).length) {
   program.outputHelp();
 }

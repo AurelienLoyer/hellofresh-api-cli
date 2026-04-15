@@ -46,7 +46,7 @@ export async function ensureAuthenticated() {
     }
 
     if (authData && authData.refresh_token && isExpired) {
-        console.log("🔄 L'access token est expiré, tentative de rafraîchissement...");
+        console.log("🔄 Access token expired, attempting to refresh...");
         try {
             const url = new URL("/gw/refresh", BASE_URL);
             url.searchParams.set("country", COUNTRY);
@@ -67,17 +67,17 @@ export async function ensureAuthenticated() {
             await saveAuth(newData);
             authData = newData;
         } catch (err) {
-            console.error("❌ Échec du rafraîchissement du token:", err.message);
+            console.error("❌ Token refresh failed:", err.message);
             authData = null; 
         }
     }
 
     if (!authData || (isExpired && !authData)) {
-        console.log("🔑 Initialisation de la session (cookies de base)...");
-        // Etape clé : Initier les cookies sur la homepage avant le login pour éviter l'erreur crypto/rsa
+        console.log("🔑 Initializing session (base cookies)...");
+        // Key step: initialize cookies on the homepage before login to avoid crypto/rsa error
         await client.get(BASE_URL);
 
-        console.log("🔑 Authentification requise, tentative de login complet...");
+        console.log("🔑 Authentication required, attempting full login...");
         const url = new URL("/gw/login", BASE_URL);
         url.searchParams.set("country", COUNTRY);
         url.searchParams.set("locale", LOCALE);
@@ -87,7 +87,7 @@ export async function ensureAuthenticated() {
         });
         
         if (response.statusCode >= 400) {
-            throw new Error(`Erreur Login: HTTP ${response.statusCode} - ${response.body}`);
+            throw new Error(`Login error: HTTP ${response.statusCode} - ${response.body}`);
         }
         
         authData = JSON.parse(response.body);
@@ -125,7 +125,7 @@ export async function makeAuthenticatedRequest(method, endpoint, options = {}) {
 }
 
 // ==========================
-// ACTIONS DU CLI
+// CLI ACTIONS
 // ==========================
 
 export async function getSubscriptions() {
@@ -161,7 +161,7 @@ export async function getDefaultSubscriptionId() {
     await ensureAuthenticated();
     if (memoryAuthData.subscription_id) return memoryAuthData.subscription_id;
     
-    console.log("🔍 Première utilisation : récupération automatique de l'ID de souscription...");
+    console.log("🔍 First use: automatically fetching subscription ID...");
     const subs = await getSubscriptions();
     let subId = null;
     
@@ -169,11 +169,11 @@ export async function getDefaultSubscriptionId() {
     else if (subs.items && subs.items.length > 0) subId = subs.items[0].id;
     else if (subs.data && subs.data.length > 0) subId = subs.data[0].id;
 
-    if (!subId) throw new Error("Impossible de trouver une subscription: " + JSON.stringify(subs));
+    if (!subId) throw new Error("Could not find a subscription: " + JSON.stringify(subs));
 
     memoryAuthData.subscription_id = subId;
     await saveAuth(memoryAuthData);
-    console.log(`✅ Souscription [${subId}] trouvée et mémorisée.`);
+    console.log(`✅ Subscription [${subId}] found and cached.`);
     return subId;
 }
 
@@ -183,9 +183,9 @@ export async function getDeliveryDate(subscriptionId, week) {
 }
 
 /**
- * Calcule la prochaine semaine à valider (basé sur le cutoff du jeudi soir)
- * Règle : Si on est avant jeudi minuit, la cible est SEMAINE_ACTUELLE + 1
- *         Si on est après jeudi minuit, la cible est SEMAINE_ACTUELLE + 2 (car S+1 est déjà verrouillée)
+ * Computes the next actionable week (based on Thursday night cutoff)
+ * Rule: if we are before Thursday midnight, target is CURRENT_WEEK + 1
+ *       if we are after Thursday midnight, target is CURRENT_WEEK + 2 (W+1 is already locked)
  */
 export function getNextActionableWeek() {
     const now = new Date();
@@ -201,21 +201,21 @@ export function getNextActionableWeek() {
     };
 
     const current = getISOWeek(now);
-    const dayOfWeek = now.getDay(); // 0=Dimanche, 1=Lundi, ..., 4=Jeudi, 5=Vendredi, 6=Samedi
+    const dayOfWeek = now.getDay(); // 0=Sunday, 1=Monday, ..., 4=Thursday, 5=Friday, 6=Saturday
 
     let targetWeekNum;
     let targetYear = current.year;
 
-    // Si on est Lundi (1) -> Jeudi (4), on vise la semaine prochaine (W+1)
-    // Si on est Vendredi (5) -> Dimanche (0), on vise W+2
+    // Monday (1) -> Thursday (4): target next week (W+1)
+    // Friday (5) -> Sunday (0): target W+2
     if (dayOfWeek >= 1 && dayOfWeek <= 4) {
         targetWeekNum = current.week + 1;
     } else {
         targetWeekNum = current.week + 2;
     }
 
-    // Gestion du débordement (ex: W53 -> W1 de l'année suivante)
-    // On peut simplifier en recréant une date décalée de N semaines
+    // Handle year overflow (e.g. W53 -> W1 of next year)
+    // Simplified by shifting the date by N weeks
     const offsetDate = new Date();
     offsetDate.setDate(now.getDate() + (dayOfWeek >= 1 && dayOfWeek <= 4 ? 7 : 14));
     const target = getISOWeek(offsetDate);
