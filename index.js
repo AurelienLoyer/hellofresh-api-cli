@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { ensureAuthenticated, getDeliveryDate, getSubscriptions, getDefaultSubscriptionId, getMenu, getCustomerInfo, getNextActionableWeek } from './api.js';
+import { ensureAuthenticated, getDeliveryDate, getSubscriptions, getDefaultSubscriptionId, getMenu, getCustomerInfo, getNextActionableWeek, getWeekDateRange } from './api.js';
 
 const program = new Command();
 
@@ -87,7 +87,8 @@ program
       // 3. Call the "my-deliveries" menu API
       const menuData = await getMenu(week, subId, deliveryOption, planId, productSku, postcode);
 
-      console.log(`\n🍱 WEEKLY MENU FOR ${week} 🍱`);
+      const dateRange = getWeekDateRange(week);
+      console.log(`\n🍱 WEEKLY MENU FOR ${week} (${dateRange}) 🍱`);
       console.log(`-----------------------------------`);
 
       const tableData = [];

@@ -222,3 +222,26 @@ export function getNextActionableWeek() {
 
     return `${target.year}-W${String(target.week).padStart(2, '0')}`;
 }
+
+/**
+ * Returns the Monday-to-Sunday date range for a given ISO week string (e.g. "2026-W21")
+ * as a human-readable string like "May 18 – May 24, 2026".
+ */
+export function getWeekDateRange(isoWeek) {
+    const [yearStr, weekStr] = isoWeek.split('-W');
+    const year = parseInt(yearStr, 10);
+    const week = parseInt(weekStr, 10);
+
+    // ISO week 1 is the week containing the first Thursday of the year.
+    // Monday of week 1: find Jan 4 (always in W1), then go back to Monday.
+    const jan4 = new Date(Date.UTC(year, 0, 4));
+    const dayOfJan4 = jan4.getUTCDay() || 7; // 1=Mon ... 7=Sun
+    const monday = new Date(jan4);
+    monday.setUTCDate(jan4.getUTCDate() - (dayOfJan4 - 1) + (week - 1) * 7);
+
+    const sunday = new Date(monday);
+    sunday.setUTCDate(monday.getUTCDate() + 6);
+
+    const fmt = (d) => d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    return `${fmt(monday)} – ${fmt(sunday)}, ${year}`;
+}
