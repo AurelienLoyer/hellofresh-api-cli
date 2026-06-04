@@ -1,5 +1,5 @@
 {
-  "name": "hellofresh-api",
+  "name": "hellofresh-api-cli",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
