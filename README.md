@@ -54,6 +54,9 @@ npm start
 
 ### 🛣️ Endpoints
 
+#### 💓 `GET /health`
+Health check endpoint for deployments (e.g., Coolify). Returns `{ "status": "ok", "uptime": <seconds> }` immediately without authenticating.
+
 #### 💳 `GET /api/subscriptions`
 Retrieve active subscriptions.
 

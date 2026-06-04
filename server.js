@@ -28,6 +28,11 @@ const handleError = (res, err, prefix = 'Error') => {
   res.status(500).json({ error: err.message });
 };
 
+// Health check endpoint for deployment (e.g. Coolify)
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime() });
+});
+
 // Middleware to ensure authentication on API calls
 app.use(async (req, res, next) => {
   try {
