@@ -5,6 +5,7 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "",
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "commander": "^14.0.3",
+    "express": "^5.2.1",
     "got-scraping": "^4.2.1",
     "tough-cookie": "^6.0.1"
   }

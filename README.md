@@ -1,19 +1,25 @@
-# hellofresh-api
+# 🍱 HelloFresh API & CLI 🚀
 
-A Node.js CLI to interact with the HelloFresh API — check your deliveries, list subscriptions, and display your weekly menu directly from the terminal.
+A Node.js tool to interact with the HelloFresh API. It offers both a **CLI interface** 💻 to manage your orders from the terminal, and an **Express REST API server** 🌐 to retrieve your subscription, delivery, and weekly menu information (including recipe images 📸) for frontend integrations.
 
-## Requirements
+---
 
-- Node.js >= 18
-- A HelloFresh account (French market by default)
+## 📋 Requirements
 
-## Installation
+- Node.js >= 18 🟢
+- A HelloFresh account 📦 (French market by default 🇫🇷)
+
+---
+
+## ⚙️ Installation
 
 ```bash
 npm install
 ```
 
-## Configuration
+---
+
+## 🛠️ Configuration
 
 Copy the example env file and fill in your credentials:
 
@@ -21,115 +27,101 @@ Copy the example env file and fill in your credentials:
 cp .env.example .env
 ```
 
+Modify the `.env` file with your HelloFresh credentials:
+
 ```env
 USERNAME=your_email@example.com
 PASSWORD=your_password
 BASE_URL=https://www.hellofresh.fr   # optional, defaults to hellofresh.fr
 COUNTRY=FR                           # optional, defaults to FR
 LOCALE=fr-FR                         # optional, defaults to fr-FR
+PORT=3000                            # optional, defaults to 3000
 ```
 
-> Authentication tokens are cached locally in `auth.json` and refreshed automatically.
+> 🔑 **Note:** Authentication tokens are cached locally in `auth.json` and refreshed automatically.
 
-## Usage
+---
+
+## 🌐 1. REST API Server
+
+Start the API server locally:
+
+```bash
+npm start
+```
+
+📡 The server runs on `http://localhost:3000` by default.
+
+### 🛣️ Endpoints
+
+#### 💳 `GET /api/subscriptions`
+Retrieve active subscriptions.
+
+#### 🚚 `GET /api/delivery`
+Retrieve delivery details for a given week.
+- **Query Parameters**:
+  - `subscriptionId` 🆔 (optional, defaults to first active subscription)
+  - `week` 📅 (optional, ISO week format, e.g. `2026-W24`, defaults to next actionable week)
+
+#### 🍽️ `GET /api/menu`
+Get the structured selected weekly menu including recipe images.
+- **Query Parameters**:
+  - `subscriptionId` 🆔 (optional)
+  - `week` 📅 (optional, e.g. `2026-W24`)
+
+**Example Response 📝:**
+```json
+{
+  "week": "2026-W24",
+  "dateRange": "8 Jun – 14 Jun, 2026",
+  "subscriptionId": "2442706",
+  "items": [
+    {
+      "id": "69a17f14b83c0c3e7ed09ffb",
+      "type": "meal",
+      "name": "Lieu snacké, chorizo & orzo au paprika fumé",
+      "headline": "avec des courgettes & des poivrons",
+      "quantity": 1,
+      "image": "https://img.hellofresh.com/q_auto/recipes/image/HF_Y25_R230_W30_FR_QFR24706-4_edit_coconut_Main_3_high-67c19a8c.jpg",
+      "websiteUrl": "https://www.hellofresh.fr/recipes/lieu-snacke-chorizo-and-orzo-pilaf-69a17f14b83c0c3e7ed09ffb"
+    }
+  ]
+}
+```
+
+---
+
+## 💻 2. CLI Usage
+
+Execute CLI commands:
 
 ```bash
 node index.js <command> [options]
 ```
 
----
+### 🛠️ Commands
 
-## Commands
+- **`node index.js login`** 🔑: Authenticate and cache credentials.
+- **`node index.js subscriptions`** 💳: List all active subscriptions.
+- **`node index.js delivery [options]`** 🚚: Check the delivery status.
+- **`node index.js menu [options]`** 🍱: Display the selected meals and add-ons in the terminal.
 
-### `login`
+#### Options for CLI ⚙️:
+- `-s, --subscription <id>`: Subscription ID.
+- `-w, --week <week>`: Week in ISO format (e.g. `2026-W24`).
 
-Authenticate with the HelloFresh API and save the token locally. Useful to verify your credentials or force a token refresh.
-
+**Example CLI command 💡:**
 ```bash
-node index.js login
+node index.js menu --week 2026-W24
 ```
 
 ---
 
-### `subscriptions`
+## 📅 How the Week Targeting Works
 
-List all your subscriptions. Use this to retrieve your `subscriptionId`.
-
-```bash
-node index.js subscriptions
-```
-
----
-
-### `delivery`
-
-Check the status of a delivery for a given week.
-
-```bash
-node index.js delivery [options]
-```
-
-| Option | Description |
-|---|---|
-| `-s, --subscription <id>` | Subscription ID (optional, auto-cached on first use) |
-| `-w, --week <week>` | Week in ISO format, e.g. `2026-W17` (optional, defaults to next actionable week) |
-
-**Examples:**
-
-```bash
-# Next actionable week, auto-detected subscription
-node index.js delivery
-
-# Specific week
-node index.js delivery --week 2026-W17
-
-# Specific week and subscription
-node index.js delivery --week 2026-W17 --subscription abc123
-```
-
----
-
-### `menu`
-
-Display the selected meals and extras for a given week.
-
-```bash
-node index.js menu [options]
-```
-
-| Option | Description |
-|---|---|
-| `-s, --subscription <id>` | Subscription ID (optional, auto-cached on first use) |
-| `-w, --week <week>` | Week in ISO format, e.g. `2026-W17` (optional, defaults to next actionable week) |
-
-**Examples:**
-
-```bash
-# Next actionable week, auto-detected subscription
-node index.js menu
-
-# Specific week
-node index.js menu --week 2026-W17
-```
-
----
-
-## How the week targeting works
-
-The CLI automatically computes the next actionable week based on the HelloFresh Thursday night cutoff:
+The application automatically computes the next actionable week based on the HelloFresh Thursday night cutoff:
 
 | Current day | Target week |
 |---|---|
-| Monday to Thursday | Current week + 1 |
-| Friday to Sunday | Current week + 2 (W+1 is already locked) |
-
----
-
-## Token management
-
-On first run the CLI will:
-1. Initialize a session (homepage cookies)
-2. Log in with your credentials
-3. Save the token to `auth.json`
-
-On subsequent runs it checks expiry and refreshes the token automatically. Both `.env` and `auth.json` are gitignored.
+| Monday to Thursday | Current week + 1 📅 |
+| Friday to Sunday | Current week + 2 🔒 (W+1 is locked) |
