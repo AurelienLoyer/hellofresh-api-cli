@@ -93,6 +93,15 @@ program
 
       const tableData = [];
 
+      const parseDuration = (d) => {
+        if (!d) return '';
+        const match = d.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
+        if (!match) return d;
+        const h = match[1] ? parseInt(match[1]) : 0;
+        const m = match[2] ? parseInt(match[2]) : 0;
+        return h > 0 ? `${h}h${m > 0 ? ` ${m}` : ''}` : `${m} min`;
+      };
+
       // Extract selected meals
       if (menuData.meals) {
         menuData.meals.forEach(m => {
@@ -101,6 +110,8 @@ program
               Type: '🍽️ MEAL',
               Name: m.recipe?.name || 'Unknown',
               Quantity: m.selection.quantity,
+              Time: parseDuration(m.recipe?.prepTime),
+              Calories: m.recipe?.nutrition?.calories ? `${m.recipe.nutrition.calories} kcal` : '',
               Note: m.recipe?.headline || ''
             });
           }

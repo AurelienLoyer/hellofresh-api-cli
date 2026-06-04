@@ -1,13 +1,13 @@
 import express from 'express';
-import { 
-  ensureAuthenticated, 
-  getDeliveryDate, 
-  getSubscriptions, 
-  getDefaultSubscriptionId, 
-  getMenu, 
-  getCustomerInfo, 
-  getNextActionableWeek, 
-  getWeekDateRange 
+import {
+  ensureAuthenticated,
+  getDeliveryDate,
+  getSubscriptions,
+  getDefaultSubscriptionId,
+  getMenu,
+  getCustomerInfo,
+  getNextActionableWeek,
+  getWeekDateRange
 } from './api.js';
 
 const app = express();
@@ -68,7 +68,7 @@ app.get('/api/delivery', async (req, res) => {
   try {
     const subId = req.query.subscriptionId || await getDefaultSubscriptionId();
     const week = req.query.week || getNextActionableWeek();
-    
+
     const data = await getDeliveryDate(subId, week);
     res.json(data);
   } catch (err) {
@@ -100,20 +100,32 @@ app.get('/api/menu', async (req, res) => {
 
     // 3. Call the "my-deliveries" menu API
     const menuData = await getMenu(week, subId, deliveryOption, planId, productSku, postcode);
-    
+
     const dateRange = getWeekDateRange(week);
     const items = [];
+
+    const parseDuration = (d) => {
+      if (!d) return null;
+      const match = d.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
+      if (!match) return d;
+      const h = match[1] ? parseInt(match[1]) : 0;
+      const m = match[2] ? parseInt(match[2]) : 0;
+      return h > 0 ? `${h}h${m > 0 ? ` ${m}` : ''}` : `${m} min`;
+    };
 
     // Extract selected meals
     if (menuData.meals) {
       menuData.meals.forEach(m => {
         if (m.selection && m.selection.quantity > 0) {
+
           items.push({
             id: m.recipe?.id,
             type: 'meal',
             name: m.recipe?.name || 'Unknown',
             headline: m.recipe?.headline || '',
             quantity: m.selection.quantity,
+            prepTime: parseDuration(m.recipe?.prepTime),
+            calories: m.recipe?.nutrition?.calories || null,
             image: m.recipe?.image || null,
             websiteUrl: m.recipe?.websiteURL || null
           });
